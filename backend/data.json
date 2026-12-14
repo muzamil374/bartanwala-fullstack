@@ -1,0 +1,98 @@
+{
+  "settings": {
+    "shopName": "Bartanwala",
+    "tagline": "",
+    "address": "Main Market, HAJIPORA SHOPIAN",
+    "hours": "",
+    "phoneDisplay": "",
+    "whatsappNumber": "",
+    "marqueeText": "Bone china ✦ Stoneware ✦ Glassware ✦ Cookware ✦ Mixers ✦ Kettles ✦ Cooktops ✦ ",
+    "heroTitleLine1": "For the KITCHEN, ",
+    "heroTitleLine2": "and all INSIDE  it.",
+    "visitTitleLine1": "Come in.",
+    "visitTitleLine2": "Feel The Difference",
+    "whatsappCtaText": "Message us on WhatsApp",
+    "storyHeading": "A house is remembered by the way it serves its guests.",
+    "storyBody": "Hold a cup to the light. Feel the weight of a plate. Hear a mixer before you buy it. Visit us and test everything with your own hands."
+  },
+  "categoryCovers": {
+    "Electric Appliances": "/uploads/1797266613490-390311209.png",
+    "Crockery & Tableware": "/uploads/1797266634673-103954080.png",
+    "Cookware & Kitchen": "/uploads/1797266647317-563348640.png",
+    "Home & Gifting": "/uploads/1797266797314-414077029.png"
+  },
+  "products": [
+    {
+      "_id": "1",
+      "name": "Bone china tea set",
+      "description": "Light in the hand, edged in gold, and saved for the guests who matter.",
+      "price": 2499,
+      "category": "Crockery & Tableware",
+      "roomColor": "#0b2a22",
+      "imageUrl": "/uploads/1797267318164-658465186.jpeg",
+      "inStock": true,
+      "subCategory": "Bone China Tea Sets",
+      "originalPrice": "3000"
+    },
+    {
+      "_id": "2",
+      "name": "Dinner set",
+      "description": "A full service for the family table, glazed to keep its shine.",
+      "price": 4999,
+      "category": "Cookware & Kitchen",
+      "roomColor": "#111c3f",
+      "imageUrl": "/uploads/1797267337926-730315384.jpeg",
+      "inStock": true,
+      "subCategory": "Storage Containers",
+      "originalPrice": "5500"
+    },
+    {
+      "_id": "3",
+      "name": "Mixer grinder",
+      "description": "A 750 W motor and steel jars for masalas, chutneys and batters.",
+      "price": 3299,
+      "category": "Electric Appliances",
+      "roomColor": "#4a141c",
+      "imageUrl": "/uploads/1797267362730-75619221.jpeg",
+      "inStock": true,
+      "subCategory": "Mixer Grinders",
+      "originalPrice": "4000"
+    },
+    {
+      "_id": "4",
+      "name": "Electric kettle",
+      "description": "1.7 litres of boiling water in minutes, with automatic switch-off.",
+      "price": 1199,
+      "category": "Electric Appliances",
+      "roomColor": "#14353d",
+      "imageUrl": "/uploads/1797267379172-801892089.jpeg",
+      "inStock": true,
+      "subCategory": "Electric Kettles",
+      "originalPrice": "1799"
+    },
+    {
+      "_id": "5",
+      "name": "Pop-up toaster",
+      "description": "Two wide slots, six shades of brown, one tidy crumb tray.",
+      "price": 1899,
+      "category": "Electric Appliances",
+      "roomColor": "#3a2415",
+      "imageUrl": "/uploads/1797267393807-68007685.jpeg",
+      "inStock": true,
+      "subCategory": "Pop-up Toasters",
+      "originalPrice": "2399"
+    },
+    {
+      "_id": "6",
+      "name": "Induction cooktop",
+      "description": "Quick, flame-free heat with preset modes for everyday cooking.",
+      "price": 2799,
+      "category": "Electric Appliances",
+      "roomColor": "#24182f",
+      "imageUrl": "/uploads/1797267404667-433267915.jpeg",
+      "inStock": true,
+      "subCategory": "Induction Cooktops",
+      "originalPrice": "3199"
+    }
+  ]
+}
