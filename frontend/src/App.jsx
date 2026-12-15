@@ -24,6 +24,119 @@ export function resolveAssetUrl(url) {
   return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
 }
 
+function SnakeTrailCanvas() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const TRAIL_LEN = 22;
+    const points = Array.from({ length: TRAIL_LEN }, () => ({
+      x: width * 0.5,
+      y: height * 0.45
+    }));
+    const pointer = { x: width * 0.5, y: height * 0.45, active: false };
+
+    const onPointerMove = (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    };
+
+    const onTouchMove = (e) => {
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      pointer.x = t.clientX;
+      pointer.y = t.clientY;
+      pointer.active = true;
+    };
+
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+
+    let rafId = 0;
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      if (pointer.active) {
+        points[0].x += (pointer.x - points[0].x) * 0.36;
+        points[0].y += (pointer.y - points[0].y) * 0.36;
+
+        for (let i = 1; i < TRAIL_LEN; i++) {
+          const prev = points[i - 1];
+          const curr = points[i];
+          curr.x += (prev.x - curr.x) * 0.42;
+          curr.y += (prev.y - curr.y) * 0.42;
+        }
+
+        for (let i = 0; i < TRAIL_LEN - 1; i++) {
+          const t = 1 - i / TRAIL_LEN;
+          const p1 = points[i];
+          const p2 = points[i + 1];
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineCap = 'round';
+          ctx.lineWidth = Math.max(2, t * 14);
+          ctx.strokeStyle =
+            i % 2 === 0
+              ? `rgba(232, 207, 151, ${(t * 0.55).toFixed(3)})`
+              : `rgba(52, 211, 153, ${(t * 0.42).toFixed(3)})`;
+          ctx.stroke();
+        }
+      }
+
+      rafId = window.requestAnimationFrame(render);
+    };
+
+    rafId = window.requestAnimationFrame(render);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMove);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 25,
+        pointerEvents: 'none'
+      }}
+    />
+  );
+}
+
 class SectionBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -266,6 +379,8 @@ export default function App() {
 
   return (
     <div>
+      <SnakeTrailCanvas />
+
       <div className="scroll-4d-track" aria-hidden="true">
         <div className="scroll-4d-bar" ref={scrollBarRef} />
       </div>
