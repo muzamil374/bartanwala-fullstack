@@ -11,16 +11,6 @@ const CartDrawer = React.lazy(() =>
     default: () => null
   }))
 );
-const ThreeBackground = React.lazy(() =>
-  import('./components/ThreeBackground').catch(() => ({
-    default: () => null
-  }))
-);
-const TubesCursorEffect = React.lazy(() =>
-  import('./components/TubesCursorEffect').catch(() => ({
-    default: () => null
-  }))
-);
 
 const RAW_API_URL = import.meta.env.VITE_API_URL || '';
 export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, '');
@@ -279,13 +269,6 @@ export default function App() {
       <div className="scroll-4d-track" aria-hidden="true">
         <div className="scroll-4d-bar" ref={scrollBarRef} />
       </div>
-
-      <SectionBoundary>
-        <Suspense fallback={null}>
-          <ThreeBackground />
-          <TubesCursorEffect />
-        </Suspense>
-      </SectionBoundary>
 
       <nav className={navSolid ? 'solid' : ''}>
         <a
