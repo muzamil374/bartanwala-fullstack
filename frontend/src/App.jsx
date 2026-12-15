@@ -37,10 +37,10 @@ export function resolveAssetUrl(url) {
 class SectionBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
-  static getDerivedStateFromError(err) {
-    return { hasError: true, message: err?.message || String(err) };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
   render() {
     if (this.state.hasError) {
@@ -331,16 +331,17 @@ export default function App() {
                     className="absolute inset-0"
                     style={{
                       background:
-                        'linear-gradient(180deg, rgba(6,24,19,0.72) 0%, rgba(6,24,19,0.25) 50%, rgba(6,24,19,0.88) 100%)'
+                        'radial-gradient(circle at 50% 35%, rgba(20, 88, 66, 0.32) 0%, rgba(6, 24, 19, 0.92) 85%)'
                     }}
                   />
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-xs sm:text-sm font-medium text-[#f4efe6]/90">{cat.name}</span>
-                    <span className="rounded-full bg-[#061813]/75 px-2.5 py-0.5 text-[11px] text-[#e6c47a] border border-[#e6c47a]/25">
-                      {isSelected ? 'Filtered' : 'View'}
+
+                  <div className="relative z-10">
+                    <span className="text-xs sm:text-sm font-medium text-[#f4efe6]/85">
+                      {cat.name}
                     </span>
                   </div>
-                  <div className="relative z-10 mt-auto pt-12">
+
+                  <div className="relative z-10 mt-auto pt-14">
                     <div className="text-lg sm:text-xl font-semibold leading-snug text-[#f4efe6]">
                       {cat.name}
                     </div>
