@@ -1,15 +1,32 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
-import StageShowcase from './components/StageShowcase';
-import CartDrawer from './components/CartDrawer';
+﻿import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import AdminPanel from './components/AdminPanel';
-import ThreeBackground from './components/ThreeBackground';
-import TubesCursorEffect from './components/TubesCursorEffect';
+
+const StageShowcase = React.lazy(() =>
+  import('./components/StageShowcase').catch(() => ({
+    default: () => null
+  }))
+);
+const CartDrawer = React.lazy(() =>
+  import('./components/CartDrawer').catch(() => ({
+    default: () => null
+  }))
+);
+const ThreeBackground = React.lazy(() =>
+  import('./components/ThreeBackground').catch(() => ({
+    default: () => null
+  }))
+);
+const TubesCursorEffect = React.lazy(() =>
+  import('./components/TubesCursorEffect').catch(() => ({
+    default: () => null
+  }))
+);
 
 const RAW_API_URL = import.meta.env.VITE_API_URL || '';
 export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, '');
 
 export function resolveAssetUrl(url) {
-  if (!url) return '';
+  if (!url || typeof url !== 'string') return '';
   if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
     return url;
   }
@@ -17,83 +34,27 @@ export function resolveAssetUrl(url) {
   return API_BASE_URL ? `${API_BASE_URL}${normalizedPath}` : normalizedPath;
 }
 
-class StoreErrorBoundary extends React.Component {
+class SectionBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { hasError: false, message: '' };
   }
-
-  static getDerivedStateFromError(error) {
-    return { error };
+  static getDerivedStateFromError(err) {
+    return { hasError: true, message: err?.message || String(err) };
   }
-
   render() {
-    if (this.state.error) {
-      return (
-        <div className="min-h-dvh bg-[#061813] text-[#f4efe6] p-6 sm:p-10">
-          <h1 className="text-xl font-semibold text-[#e6c47a]">Display Error</h1>
-          <p className="mt-2 text-sm text-orange-300 font-mono">
-            {this.state.error?.message || String(this.state.error)}
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="bw-btn mt-5 bg-[#e6c47a] text-[#061813] text-sm"
-          >
-            Reload Store
-          </button>
-        </div>
-      );
+    if (this.state.hasError) {
+      return this.props.fallback ?? null;
     }
     return this.props.children;
   }
 }
 
 const CATEGORIES = [
-  {
-    name: 'Electric Appliances',
-    subCount: 8,
-    subCategories: [
-      'Refrigerators',
-      'Washing Machines',
-      'Mixer Grinders',
-      'Electric Kettles',
-      'Pop-up Toasters',
-      'Microwaves',
-      'Induction Cooktops',
-      'Air Fryers'
-    ]
-  },
-  {
-    name: 'Crockery & Tableware',
-    subCount: 5,
-    subCategories: [
-      'Dinner Sets',
-      'Tea & Coffee Sets',
-      'Bowls & Serving',
-      'Glassware',
-      'Cutlery'
-    ]
-  },
-  {
-    name: 'Cookware & Kitchen',
-    subCount: 4,
-    subCategories: [
-      'Pressure Cookers',
-      'Kadhai & Pans',
-      'Storage Jars',
-      'Kitchen Tools'
-    ]
-  },
-  {
-    name: 'Home & Gifting',
-    subCount: 3,
-    subCategories: [
-      'Wedding Combos',
-      'Festive Gift Boxes',
-      'Home Decor Accents'
-    ]
-  }
+  { name: 'Electric Appliances', subCount: 8 },
+  { name: 'Crockery & Tableware', subCount: 5 },
+  { name: 'Cookware & Kitchen', subCount: 4 },
+  { name: 'Home & Gifting', subCount: 3 }
 ];
 
 const DEFAULT_SETTINGS = {
@@ -116,7 +77,7 @@ const DEFAULT_SETTINGS = {
     'Crockery ✦ Electric Appliances ✦ Refrigerators ✦ Washing Machines ✦ Cookware ✦ Mixers ✦ Kettles ✦ '
 };
 
-function StorefrontApp() {
+export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [categoryCovers, setCategoryCovers] = useState({});
   const [products, setProducts] = useState([]);
@@ -137,10 +98,12 @@ function StorefrontApp() {
   }, []);
 
   async function loadStorefrontData() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
     try {
       setLoadingStore(true);
       const endpoint = API_BASE_URL ? `${API_BASE_URL}/api/storefront` : '/api/storefront';
-      const res = await fetch(endpoint, { cache: 'no-store' });
+      const res = await fetch(endpoint, { cache: 'no-store', signal: controller.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (data && typeof data === 'object') {
@@ -151,12 +114,13 @@ function StorefrontApp() {
           setCategoryCovers(data.categoryCovers);
         }
         if (Array.isArray(data.products)) {
-          setProducts(data.products.filter(Boolean));
+          setProducts(data.products.filter((p) => p && typeof p === 'object'));
         }
       }
-    } catch (err) {
-      console.warn('Using fallback storefront state:', err?.message || err);
+    } catch {
+      // Keep default/cached state so slow or sleeping backend never blocks rendering
     } finally {
+      clearTimeout(timer);
       setLoadingStore(false);
     }
   }
@@ -165,8 +129,10 @@ function StorefrontApp() {
     loadStorefrontData();
   }, []);
 
-  const safeProducts = Array.isArray(products) ? products.filter(Boolean) : [];
-  const safeCovers = categoryCovers && typeof categoryCovers === 'object' ? categoryCovers : {};
+  const safeProducts = useMemo(
+    () => (Array.isArray(products) ? products.filter((p) => p && typeof p === 'object') : []),
+    [products]
+  );
 
   const filteredProducts = useMemo(() => {
     if (selectedCategory === 'All') return safeProducts;
@@ -181,7 +147,7 @@ function StorefrontApp() {
       const idx = prev.findIndex((item) => item._id === product._id);
       if (idx > -1) {
         const copy = [...prev];
-        copy[idx] = { ...copy[idx], qty: copy[idx].qty + qty };
+        copy[idx] = { ...copy[idx], qty: (copy[idx].qty || 1) + qty };
         return copy;
       }
       return [...prev, { ...product, qty }];
@@ -200,7 +166,7 @@ function StorefrontApp() {
   }
 
   const cartCount = useMemo(
-    () => cart.reduce((sum, item) => sum + (item.qty || 1), 0),
+    () => cart.reduce((sum, item) => sum + (item?.qty || 1), 0),
     [cart]
   );
 
@@ -215,14 +181,12 @@ function StorefrontApp() {
   if (isAdminRoute) {
     return (
       <div className="min-h-dvh bg-[#061813] text-[#f4efe6]">
-        <ThreeBackground />
-        <TubesCursorEffect />
         <AdminPanel
           apiBaseUrl={API_BASE_URL}
           resolveAssetUrl={resolveAssetUrl}
           categories={CATEGORIES}
           settings={settings || DEFAULT_SETTINGS}
-          categoryCovers={safeCovers}
+          categoryCovers={categoryCovers || {}}
           products={safeProducts}
           onDataUpdated={loadStorefrontData}
           onExitAdmin={() => {
@@ -236,10 +200,14 @@ function StorefrontApp() {
 
   return (
     <div className="relative min-h-dvh bg-[#061813] text-[#f4efe6] selection:bg-[#e6c47a] selection:text-[#061813]">
-      <ThreeBackground />
-      <TubesCursorEffect />
+      <SectionBoundary>
+        <Suspense fallback={null}>
+          <ThreeBackground />
+          <TubesCursorEffect />
+        </Suspense>
+      </SectionBoundary>
 
-      <header className="sticky top-0 z-40 border-b border-[#e6c47a]/15 bg-[#061813]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#e6c47a]/15 bg-[#061813]/90 backdrop-blur-md">
         <div className="bw-container flex h-16 items-center justify-between gap-3">
           <a
             href="#"
@@ -289,38 +257,19 @@ function StorefrontApp() {
 
         {mobileNavOpen && (
           <div className="md:hidden border-t border-[#e6c47a]/15 bg-[#071d17] px-4 py-3 space-y-1">
-            <a
-              href="#categories"
-              onClick={() => setMobileNavOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]"
-            >
+            <a href="#categories" onClick={() => setMobileNavOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]">
               Categories
             </a>
-            <a
-              href="#showcase"
-              onClick={() => setMobileNavOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]"
-            >
+            <a href="#showcase" onClick={() => setMobileNavOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]">
               Showcase
             </a>
-            <a
-              href="#catalog"
-              onClick={() => setMobileNavOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]"
-            >
+            <a href="#catalog" onClick={() => setMobileNavOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]">
               Collection
             </a>
-            <a
-              href="#visit"
-              onClick={() => setMobileNavOpen(false)}
-              className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]"
-            >
+            <a href="#visit" onClick={() => setMobileNavOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#0e342a]">
               Visit Store
             </a>
-            <a
-              href="#admin"
-              className="block rounded-lg px-3 py-2.5 text-sm text-[#e6c47a] hover:bg-[#0e342a]"
-            >
+            <a href="#admin" className="block rounded-lg px-3 py-2.5 text-sm text-[#e6c47a] hover:bg-[#0e342a]">
               Manage Store (#admin)
             </a>
           </div>
@@ -340,10 +289,7 @@ function StorefrontApp() {
             {settings?.tagline}
           </p>
           <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#categories"
-              className="bw-btn bg-[#e6c47a] text-[#061813] hover:brightness-105 text-sm sm:text-base px-5"
-            >
+            <a href="#categories" className="bw-btn bg-[#e6c47a] text-[#061813] hover:brightness-105 text-sm sm:text-base px-5">
               Explore Categories
             </a>
             <a
@@ -360,7 +306,7 @@ function StorefrontApp() {
         <section id="categories" className="bw-container pb-12 sm:pb-16">
           <div className="bw-category-grid">
             {CATEGORIES.map((cat) => {
-              const coverSrc = resolveAssetUrl(safeCovers[cat.name]);
+              const coverSrc = resolveAssetUrl(categoryCovers?.[cat.name]);
               const isSelected = selectedCategory === cat.name;
               return (
                 <button
@@ -371,9 +317,7 @@ function StorefrontApp() {
                     const el = document.getElementById('catalog');
                     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  className={`bw-category-card text-left ${
-                    isSelected ? 'ring-2 ring-[#e6c47a]' : ''
-                  }`}
+                  className={`bw-category-card text-left ${isSelected ? 'ring-2 ring-[#e6c47a]' : ''}`}
                 >
                   {coverSrc && (
                     <img
@@ -390,16 +334,12 @@ function StorefrontApp() {
                         'linear-gradient(180deg, rgba(6,24,19,0.72) 0%, rgba(6,24,19,0.25) 50%, rgba(6,24,19,0.88) 100%)'
                     }}
                   />
-
                   <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-xs sm:text-sm font-medium text-[#f4efe6]/90">
-                      {cat.name}
-                    </span>
+                    <span className="text-xs sm:text-sm font-medium text-[#f4efe6]/90">{cat.name}</span>
                     <span className="rounded-full bg-[#061813]/75 px-2.5 py-0.5 text-[11px] text-[#e6c47a] border border-[#e6c47a]/25">
                       {isSelected ? 'Filtered' : 'View'}
                     </span>
                   </div>
-
                   <div className="relative z-10 mt-auto pt-12">
                     <div className="text-lg sm:text-xl font-semibold leading-snug text-[#f4efe6]">
                       {cat.name}
@@ -416,19 +356,21 @@ function StorefrontApp() {
         </section>
 
         <section id="showcase" className="bw-container py-10 sm:py-14">
-          <StageShowcase
-            products={safeProducts}
-            resolveAssetUrl={resolveAssetUrl}
-            onAddToCart={handleAddToCart}
-          />
+          <SectionBoundary>
+            <Suspense fallback={null}>
+              <StageShowcase
+                products={safeProducts}
+                resolveAssetUrl={resolveAssetUrl}
+                onAddToCart={handleAddToCart}
+              />
+            </Suspense>
+          </SectionBoundary>
         </section>
 
         <section id="catalog" className="bw-container py-10 sm:py-14">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-[#e6c47a]">
-                Curated Storefront
-              </p>
+              <p className="text-xs uppercase tracking-[0.16em] text-[#e6c47a]">Curated Storefront</p>
               <h2 className="bw-section-title font-serif font-semibold mt-1">
                 {selectedCategory === 'All' ? 'All Pieces & Appliances' : selectedCategory}
               </h2>
@@ -469,7 +411,7 @@ function StorefrontApp() {
                 const imgSrc = resolveAssetUrl(product?.imageUrl);
                 return (
                   <article
-                    key={product._id || product.name}
+                    key={product?._id || product?.name}
                     className="flex flex-col justify-between rounded-2xl border border-[#e6c47a]/15 bg-[#0b2a22]/75 p-4 sm:p-5 transition-colors hover:border-[#e6c47a]/45"
                   >
                     <div>
@@ -610,23 +552,19 @@ function StorefrontApp() {
         </div>
       </footer>
 
-      <CartDrawer
-        open={cartOpen}
-        onClose={() => setCartOpen(false)}
-        items={cart}
-        onUpdateQty={handleUpdateQty}
-        shopName={settings?.shopName || 'Bartanwala'}
-        whatsappNumber={settings?.whatsappNumber || ''}
-        resolveAssetUrl={resolveAssetUrl}
-      />
+      <SectionBoundary>
+        <Suspense fallback={null}>
+          <CartDrawer
+            open={cartOpen}
+            onClose={() => setCartOpen(false)}
+            items={cart}
+            onUpdateQty={handleUpdateQty}
+            shopName={settings?.shopName || 'Bartanwala'}
+            whatsappNumber={settings?.whatsappNumber || ''}
+            resolveAssetUrl={resolveAssetUrl}
+          />
+        </Suspense>
+      </SectionBoundary>
     </div>
-  );
-}
-
-export default function App() {
-  return (
-    <StoreErrorBoundary>
-      <StorefrontApp />
-    </StoreErrorBoundary>
   );
 }
