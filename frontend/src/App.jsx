@@ -122,12 +122,12 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedSubCategory, setSelectedSubCategory] = useState('All');
   const [collectionOpen, setCollectionOpen] = useState(false);
-  const [activeCardIdx, setActiveCardIdx] = useState(null);
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [navSolid, setNavSolid] = useState(false);
   const [isAdminRoute, setIsAdminRoute] = useState(() => window.location.hash === '#admin');
   const scrollBarRef = useRef(null);
+  const rafRef = useRef(null);
 
   useEffect(() => {
     const onHashChange = () => setIsAdminRoute(window.location.hash === '#admin');
@@ -136,18 +136,33 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      setNavSolid(window.scrollY > 40);
+    const updateScroll = () => {
+      rafRef.current = null;
+      const y = window.scrollY;
+      setNavSolid((prev) => {
+        const next = y > 40;
+        return prev === next ? prev : next;
+      });
       const doc = document.documentElement;
       const max = doc.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
       if (scrollBarRef.current) {
         scrollBarRef.current.style.transform = `scaleX(${ratio})`;
       }
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (rafRef.current == null) {
+        rafRef.current = window.requestAnimationFrame(updateScroll);
+      }
+    };
+
+    updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafRef.current != null) window.cancelAnimationFrame(rafRef.current);
+    };
   }, []);
 
   async function loadStorefrontData() {
@@ -302,16 +317,10 @@ export default function App() {
         <p>{settings?.tagline}</p>
 
         <div className="hero-cards-grid">
-          {CATEGORIES.map((cat, idx) => {
+          {CATEGORIES.map((cat) => {
             const coverSrc = resolveAssetUrl(categoryCovers?.[cat.name]);
-            const isActive = activeCardIdx === idx;
             return (
-              <div
-                key={cat.name}
-                className={`component-group glass-cat-card ${isActive ? 'active-component' : ''}`}
-                onMouseEnter={() => setActiveCardIdx(idx)}
-                onMouseLeave={() => setActiveCardIdx(null)}
-              >
+              <div key={cat.name} className="component-group glass-cat-card">
                 <button
                   type="button"
                   className="component-layer"
@@ -321,9 +330,6 @@ export default function App() {
                     setCollectionOpen(true);
                   }}
                 >
-                  <div className="explode-base" />
-                  <div className="explode-rim" />
-
                   <div className="glass-cat-thumb">
                     {coverSrc && (
                       <img
